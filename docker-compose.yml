@@ -1,0 +1,75 @@
+services:
+
+  # ── Claims API ──────────────────────────────────────────────────────────────
+  claims-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: claims-api
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:h2:mem:claimsdb;DB_CLOSE_DELAY=-1
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+    volumes:
+      - ./logs:/app/logs
+    depends_on:
+      - zipkin
+      - prometheus
+    networks:
+      - claims-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ── Zipkin (distributed tracing) ────────────────────────────────────────────
+  zipkin:
+    image: openzipkin/zipkin:latest
+    container_name: zipkin
+    ports:
+      - "9411:9411"
+    networks:
+      - claims-net
+    restart: unless-stopped
+
+  # ── Prometheus ──────────────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    networks:
+      - claims-net
+    restart: unless-stopped
+
+  # ── Grafana ──────────────────────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin123
+      GF_PATHS_PROVISIONING: /etc/grafana/provisioning
+    volumes:
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - claims-net
+    restart: unless-stopped
+
+networks:
+  claims-net:
+    driver: bridge
+
+volumes:
+  grafana-data:

@@ -1,0 +1,10 @@
+target/
+*.log
+logs/
+.git/
+.idea/
+*.iml
+mvnw
+mvnw.cmd
+.mvn/
+build.log
