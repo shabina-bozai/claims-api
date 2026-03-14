@@ -1,6 +1,6 @@
 # Claims API
 
-A production-ready Spring Boot REST API for managing insurance claims, featuring:
+A sample Spring Boot REST API for managing insurance claims, featuring:
 
 - **CRUD operations** on Claims
 - **RBAC** (Role-Based Access Control) via JWT + Spring Security
